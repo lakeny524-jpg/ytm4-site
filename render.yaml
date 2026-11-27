@@ -1,0 +1,6 @@
+services:
+  - type: web
+    name: ytm4-youtube-to-mp4
+    runtime: docker
+    plan: free
+    healthCheckPath: /health
