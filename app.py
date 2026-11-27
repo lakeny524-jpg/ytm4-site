@@ -25,7 +25,7 @@ def ffmpeg_ok():
     return bool(shutil.which("ffmpeg") and shutil.which("ffprobe"))
 
 def safe_name(filename):
-    stem = re.sub(r"[^\\w가-힣 .()-]+", "_", Path(filename).stem, flags=re.UNICODE).strip(" ._")
+    stem = re.sub(r"[^\w가-힣 .()-]+", "_", Path(filename).stem, flags=re.UNICODE).strip(" ._")
     return (stem[:90] or "YTM4-video") + ".mp4"
 
 def purge_old():
@@ -167,14 +167,14 @@ def stream(job_id: str, range_header: str | None = Header(default=None, alias="R
     size = path.stat().st_size
     headers = {"Accept-Ranges": "bytes", "Cache-Control": "no-store"}
     if range_header:
-        match = re.fullmatch(r"bytes=(\\d*)-(\\d*)", range_header.strip())
+        match = re.fullmatch(r"bytes=(\d*)-(\d*)", range_header.strip())
         if not match:
-            return JSONResponse(416, {"detail": "잘못된 Range 요청입니다."}, headers={"Content-Range": f"bytes */{size}"})
+            return JSONResponse(status_code=416, content={"detail": "잘못된 Range 요청입니다."}, headers={"Content-Range": f"bytes */{size}"})
         left, right = match.groups()
         start = int(left) if left else max(0, size - int(right or 0))
         end = min(int(right) if right else size - 1, size - 1)
         if start >= size or end < start:
-            return JSONResponse(416, {"detail": "요청 범위가 파일 크기를 벗어났습니다."}, headers={"Content-Range": f"bytes */{size}"})
+            return JSONResponse(status_code=416, content={"detail": "요청 범위가 파일 크기를 벗어났습니다."}, headers={"Content-Range": f"bytes */{size}"})
         headers.update({"Content-Range": f"bytes {start}-{end}/{size}", "Content-Length": str(end-start+1)})
         return StreamingResponse(file_chunks(path, start, end), status_code=206, media_type="video/mp4", headers=headers)
     return FileResponse(path, media_type="video/mp4", headers=headers)
