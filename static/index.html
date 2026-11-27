@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>youtube to mp4 YTM4 — 유튜브 MP4 변환 · 웹 재생 · 다운로드</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+    body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif; }
+  </style>
+</head>
+<body class="bg-[#0b0f19] text-slate-100 min-h-screen antialiased selection:bg-rose-500/30">
+  <div class="max-w-4xl mx-auto px-4 sm:px-6 py-6 sm:py-10">
+    <!-- Header -->
+    <header class="flex flex-wrap items-center justify-between gap-3 mb-8">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-rose-500 to-red-600 flex items-center justify-center shadow-lg shadow-rose-500/20">
+          <i data-lucide="clapperboard" class="w-5 h-5 text-white"></i>
+        </div>
+        <div>
+          <h1 class="text-xl sm:text-2xl font-bold tracking-tight text-white">youtube to mp4 YTM4</h1>
+          <p class="text-xs sm:text-sm text-slate-400">유튜브 링크를 MP4로 변환해 웹에서 바로 보고 다운로드하세요</p>
+        </div>
+      </div>
+      <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+        <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+        YTM4 서버 연결됨
+      </span>
+    </header>
+
+    <!-- Main Input Card -->
+    <section class="bg-[#131a2a] border border-slate-800/80 rounded-2xl p-5 sm:p-6 shadow-xl mb-6">
+      <label for="urlInput" class="block text-sm font-medium text-slate-300 mb-2">유튜브 영상 링크</label>
+      <div class="flex flex-col sm:flex-row gap-3">
+        <div class="relative flex-1">
+          <input
+            id="urlInput"
+            type="url"
+            placeholder="https://www.youtube.com/watch?v=..."
+            class="w-full bg-[#0b0f19] border border-slate-700 focus:border-rose-500 focus:ring-2 focus:ring-rose-500/20 rounded-xl pl-4 pr-20 py-3 text-sm text-white placeholder-slate-500 outline-none transition"
+          />
+          <div class="absolute right-2 top-1/2 -translate-y-1/2 flex items-center gap-1">
+            <button id="pasteBtn" type="button" title="붙여넣기" class="px-2 py-1 text-xs rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 transition">붙여넣기</button>
+            <button id="clearBtn" type="button" title="지우기" class="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition hidden">
+              <i data-lucide="x" class="w-4 h-4"></i>
+            </button>
+          </div>
+        </div>
+        <button
+          id="convertBtn"
+          type="button"
+          class="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-rose-600 hover:bg-rose-500 active:scale-[0.99] text-white font-semibold text-sm shadow-lg shadow-rose-600/25 transition disabled:opacity-50 disabled:cursor-not-allowed whitespace-nowrap"
+        >
+          <i data-lucide="sparkles" class="w-4 h-4"></i>
+          <span>MP4 변환하기</span>
+        </button>
+      </div>
+
+      <!-- Quality Selector -->
+      <div class="mt-4 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="text-xs font-medium text-slate-400 mr-1">화질 선택:</span>
+          <button type="button" data-quality="1080" class="quality-btn px-3 py-1.5 rounded-lg text-xs font-medium border border-slate-700 bg-[#0b0f19] text-slate-300 hover:border-slate-500 transition">1080p FHD</button>
+          <button type="button" data-quality="720" class="quality-btn px-3 py-1.5 rounded-lg text-xs font-medium border border-rose-500 bg-rose-500/15 text-rose-300 transition">720p HD</button>
+          <button type="button" data-quality="480" class="quality-btn px-3 py-1.5 rounded-lg text-xs font-medium border border-slate-700 bg-[#0b0f19] text-slate-300 hover:border-slate-500 transition">480p SD</button>
+          <button type="button" data-quality="360" class="quality-btn px-3 py-1.5 rounded-lg text-xs font-medium border border-slate-700 bg-[#0b0f19] text-slate-300 hover:border-slate-500 transition">360p</button>
+        </div>
+        <p id="errorBanner" class="text-xs text-rose-400 hidden"></p>
+      </div>
+    </section>
+
+    <!-- Progress Section -->
+    <section id="progressSection" class="bg-[#131a2a] border border-slate-800/80 rounded-2xl p-5 mb-6 hidden">
+      <div class="flex items-center justify-between mb-2">
+        <div class="flex items-center gap-2">
+          <i data-lucide="loader-2" class="w-4 h-4 text-rose-400 animate-spin"></i>
+          <span id="statusText" class="text-sm font-medium text-slate-200">영상 정보를 확인하는 중...</span>
+        </div>
+        <span id="progressPct" class="text-sm font-semibold text-rose-400">0%</span>
+      </div>
+      <div class="w-full h-2.5 bg-[#0b0f19] rounded-full overflow-hidden">
+        <div id="progressBar" class="h-full bg-gradient-to-r from-rose-500 to-amber-400 rounded-full transition-all duration-300" style="width: 0%"></div>
+      </div>
+    </section>
+
+    <!-- Player & Download Section -->
+    <section id="playerSection" class="bg-[#131a2a] border border-slate-800/80 rounded-2xl p-5 sm:p-6 shadow-xl mb-6 hidden">
+      <div class="flex flex-wrap items-start justify-between gap-3 mb-4">
+        <div class="min-w-0 flex-1">
+          <div class="flex items-center gap-2 mb-1">
+            <span class="px-2 py-0.5 rounded text-[11px] font-semibold bg-emerald-500/15 text-emerald-400 border border-emerald-500/20">MP4 변환 완료</span>
+            <span id="videoMetaBadge" class="text-xs text-slate-400"></span>
+          </div>
+          <h2 id="videoTitle" class="text-base sm:text-lg font-semibold text-white truncate"></h2>
+        </div>
+      </div>
+
+      <div class="relative rounded-xl overflow-hidden bg-black border border-slate-800 mb-4">
+        <video id="mp4Player" controls playsinline class="w-full aspect-video max-h-[460px]"></video>
+      </div>
+
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="text-xs text-slate-400">재생 속도:</span>
+          <button type="button" data-rate="0.75" class="rate-btn px-2.5 py-1 rounded-lg text-xs bg-[#0b0f19] border border-slate-700 text-slate-300 hover:border-slate-500">0.75x</button>
+          <button type="button" data-rate="1" class="rate-btn px-2.5 py-1 rounded-lg text-xs bg-slate-700 border border-slate-500 text-white">1x</button>
+          <button type="button" data-rate="1.25" class="rate-btn px-2.5 py-1 rounded-lg text-xs bg-[#0b0f19] border border-slate-700 text-slate-300 hover:border-slate-500">1.25x</button>
+          <button type="button" data-rate="1.5" class="rate-btn px-2.5 py-1 rounded-lg text-xs bg-[#0b0f19] border border-slate-700 text-slate-300 hover:border-slate-500">1.5x</button>
+          <button type="button" data-rate="2" class="rate-btn px-2.5 py-1 rounded-lg text-xs bg-[#0b0f19] border border-slate-700 text-slate-300 hover:border-slate-500">2x</button>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2.5">
+          <a
+            id="downloadBtn"
+            href="#"
+            download
+            class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-semibold shadow-lg shadow-emerald-600/20 transition"
+          >
+            <i data-lucide="download" class="w-4 h-4"></i>
+            <span>MP4 다운로드</span>
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <!-- History Section -->
+    <section id="historySection" class="bg-[#131a2a] border border-slate-800/80 rounded-2xl p-5 sm:p-6 hidden">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-sm font-semibold text-slate-200 flex items-center gap-2">
+          <i data-lucide="history" class="w-4 h-4 text-slate-400"></i>
+          최근 변환한 영상
+        </h3>
+        <button id="clearHistoryBtn" type="button" class="text-xs text-slate-400 hover:text-rose-400 transition">전체 비우기</button>
+      </div>
+      <div id="historyList" class="space-y-2.5"></div>
+    </section>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="fixed bottom-5 right-5 px-4 py-2.5 rounded-xl bg-slate-800 border border-slate-700 text-sm text-white shadow-xl opacity-0 pointer-events-none transition-opacity duration-200"></div>
+
+  <script>
+    lucide.createIcons();
+
+    const state = {
+      quality: '720',
+      currentJobId: null,
+      pollTimer: null,
+      history: []
+    };
+
+    const urlInput = document.getElementById('urlInput');
+    const pasteBtn = document.getElementById('pasteBtn');
+    const clearBtn = document.getElementById('clearBtn');
+    const convertBtn = document.getElementById('convertBtn');
+    const errorBanner = document.getElementById('errorBanner');
+    const progressSection = document.getElementById('progressSection');
+    const statusText = document.getElementById('statusText');
+    const progressPct = document.getElementById('progressPct');
+    const progressBar = document.getElementById('progressBar');
+    const playerSection = document.getElementById('playerSection');
+    const videoTitle = document.getElementById('videoTitle');
+    const videoMetaBadge = document.getElementById('videoMetaBadge');
+    const mp4Player = document.getElementById('mp4Player');
+    const downloadBtn = document.getElementById('downloadBtn');
+    const historySection = document.getElementById('historySection');
+    const historyList = document.getElementById('historyList');
+    const clearHistoryBtn = document.getElementById('clearHistoryBtn');
+    const toast = document.getElementById('toast');
+
+    function showToast(msg) {
+      toast.textContent = msg;
+      toast.classList.remove('opacity-0');
+      setTimeout(() => toast.classList.add('opacity-0'), 2400);
+    }
+
+    function formatBytes(bytes) {
+      if (!bytes) return '';
+      const mb = bytes / (1024 * 1024);
+      return mb >= 1 ? `${mb.toFixed(1)} MB` : `${(bytes / 1024).toFixed(0)} KB`;
+    }
+
+    function showError(msg) {
+      errorBanner.textContent = msg;
+      errorBanner.classList.remove('hidden');
+    }
+
+    function hideError() {
+      errorBanner.classList.add('hidden');
+    }
+
+    urlInput.addEventListener('input', () => {
+      clearBtn.classList.toggle('hidden', !urlInput.value.trim());
+      hideError();
+    });
+
+    clearBtn.addEventListener('click', () => {
+      urlInput.value = '';
+      clearBtn.classList.add('hidden');
+      hideError();
+      urlInput.focus();
+    });
+
+    pasteBtn.addEventListener('click', async () => {
+      try {
+        const text = await navigator.clipboard.readText();
+        urlInput.value = text;
+        clearBtn.classList.toggle('hidden', !text.trim());
+        hideError();
+      } catch {
+        showToast('클립보드 접근 권한이 없습니다. 직접 붙여넣어 주세요.');
+      }
+    });
+
+    document.querySelectorAll('.quality-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.quality = btn.dataset.quality;
+        document.querySelectorAll('.quality-btn').forEach(b => {
+          const active = b.dataset.quality === state.quality;
+          b.className = active
+            ? 'quality-btn px-3 py-1.5 rounded-lg text-xs font-medium border border-rose-500 bg-rose-500/15 text-rose-300 transition'
+            : 'quality-btn px-3 py-1.5 rounded-lg text-xs font-medium border border-slate-700 bg-[#0b0f19] text-slate-300 hover:border-slate-500 transition';
+        });
+      });
+    });
+
+    document.querySelectorAll('.rate-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const rate = parseFloat(btn.dataset.rate);
+        mp4Player.playbackRate = rate;
+        document.querySelectorAll('.rate-btn').forEach(b => {
+          const active = b === btn;
+          b.className = active
+            ? 'rate-btn px-2.5 py-1 rounded-lg text-xs bg-slate-700 border border-slate-500 text-white'
+            : 'rate-btn px-2.5 py-1 rounded-lg text-xs bg-[#0b0f19] border border-slate-700 text-slate-300 hover:border-slate-500';
+        });
+      });
+    });
+
+    function renderHistory() {
+      if (state.history.length === 0) {
+        historySection.classList.add('hidden');
+        return;
+      }
+      historySection.classList.remove('hidden');
+      historyList.innerHTML = state.history.map(item => `
+        <div class="flex flex-wrap items-center justify-between gap-3 p-3 rounded-xl bg-[#0b0f19] border border-slate-800">
+          <div class="min-w-0 flex-1">
+            <p class="text-sm font-medium text-white truncate">${item.title}</p>
+            <p class="text-xs text-slate-400">${item.quality}p · ${formatBytes(item.file_size)}</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <button type="button" data-play="${item.job_id}" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 transition">재생</button>
+            <a href="/api/download/${item.job_id}" download class="px-3 py-1.5 rounded-lg text-xs font-medium bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-400 border border-emerald-500/20 transition">다운로드</a>
+          </div>
+        </div>
+      `).join('');
+
+      historyList.querySelectorAll('[data-play]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const item = state.history.find(h => h.job_id === btn.dataset.play);
+          if (item) loadPlayer(item);
+        });
+      });
+    }
+
+    clearHistoryBtn.addEventListener('click', () => {
+      state.history = [];
+      renderHistory();
+    });
+
+    function loadPlayer(job) {
+      state.currentJobId = job.job_id;
+      videoTitle.textContent = job.title || '변환된 영상';
+      videoMetaBadge.textContent = `${job.quality}p MP4 · ${formatBytes(job.file_size)}`;
+      mp4Player.src = `/api/stream/${job.job_id}`;
+      downloadBtn.href = `/api/download/${job.job_id}`;
+      playerSection.classList.remove('hidden');
+      mp4Player.play().catch(() => {});
+    }
+
+    async function pollStatus(jobId) {
+      try {
+        const res = await fetch(`/api/status/${jobId}`);
+        const data = await res.json();
+        progressPct.textContent = `${data.progress || 0}%`;
+        progressBar.style.width = `${data.progress || 0}%`;
+
+        if (data.status === 'queued') {
+          statusText.textContent = '변환 대기 중...';
+        } else if (data.status === 'downloading') {
+          statusText.textContent = '유튜브 영상 다운로드 중...';
+        } else if (data.status === 'converting') {
+          statusText.textContent = 'MP4로 병합 및 최적화 중...';
+        } else if (data.status === 'ready') {
+          clearInterval(state.pollTimer);
+          state.pollTimer = null;
+          convertBtn.disabled = false;
+          progressSection.classList.add('hidden');
+          state.history = [data, ...state.history.filter(h => h.job_id !== data.job_id)];
+          renderHistory();
+          loadPlayer(data);
+          showToast('MP4 변환이 완료되었습니다!');
+          return;
+        } else if (data.status === 'error') {
+          clearInterval(state.pollTimer);
+          state.pollTimer = null;
+          convertBtn.disabled = false;
+          progressSection.classList.add('hidden');
+          showError(data.error || '변환 중 오류가 발생했습니다.');
+        }
+      } catch {
+        clearInterval(state.pollTimer);
+        state.pollTimer = null;
+        convertBtn.disabled = false;
+        progressSection.classList.add('hidden');
+        showError('서버 상태를 확인하지 못했습니다.');
+      }
+    }
+
+    convertBtn.addEventListener('click', async () => {
+      const url = urlInput.value.trim();
+      if (!url) {
+        showError('유튜브 링크를 입력해주세요.');
+        return;
+      }
+      hideError();
+      convertBtn.disabled = true;
+      progressSection.classList.remove('hidden');
+      statusText.textContent = '변환 작업을 시작하는 중...';
+      progressPct.textContent = '0%';
+      progressBar.style.width = '5%';
+
+      try {
+        const res = await fetch('/api/convert', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ url, quality: state.quality })
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          throw new Error(data.detail || '요청에 실패했습니다.');
+        }
+        if (state.pollTimer) clearInterval(state.pollTimer);
+        state.pollTimer = setInterval(() => pollStatus(data.job_id), 800);
+      } catch (err) {
+        convertBtn.disabled = false;
+        progressSection.classList.add('hidden');
+        showError(err.message || '변환 요청 중 오류가 발생했습니다.');
+      }
+    });
+  </script>
+</body>
+</html>
